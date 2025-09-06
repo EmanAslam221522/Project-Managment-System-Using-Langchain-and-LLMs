@@ -1,42 +1,49 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Toaster } from 'react-hot-toast';
+import { AuthProvider } from './contexts/AuthContext';
+import { TaskProvider } from './contexts/TaskContext';
 import LoginPage from './components/LoginPage';
 import AdminDashboard from './components/AdminDashboard';
 import UserDashboard from './components/UserDashboard';
+import { useAuth } from './contexts/AuthContext';
 
-function App() {
-  const [user, setUser] = useState(null);
+function AppContent() {
+  const { user, loading } = useAuth();
 
-  const handleLogin = (userData) => {
-    setUser(userData);
-  };
-
-  const handleLogout = () => {
-    setUser(null);
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-violet-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-white text-lg">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="App">
       {!user ? (
-        <LoginPage onLogin={handleLogin} />
+        <LoginPage />
       ) : user.role === 'admin' ? (
-        <AdminDashboard user={user} onLogout={handleLogout} />
+        <AdminDashboard />
       ) : (
-        <UserDashboard user={user} onLogout={handleLogout} />
+        <UserDashboard />
       )}
-      
+
       <Toaster
         position="top-right"
         toastOptions={{
           duration: 4000,
           style: {
-            background: '#363636',
+            background: '#1f2937',
             color: '#fff',
+            border: '1px solid #374151',
           },
           success: {
             duration: 3000,
             iconTheme: {
-              primary: '#22c55e',
+              primary: '#10b981',
               secondary: '#fff',
             },
           },
@@ -50,6 +57,16 @@ function App() {
         }}
       />
     </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <TaskProvider>
+        <AppContent />
+      </TaskProvider>
+    </AuthProvider>
   );
 }
 

@@ -1,63 +1,44 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Users, Calendar, TrendingUp, MessageSquare, Settings, LogOut, Bell, Search, BarChart3, Edit3, Trash2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Plus, Users, Calendar, TrendingUp, MessageSquare, Settings, LogOut, Bell, Search, BarChart3, Edit3, Trash2, Flag, Shield, Bot } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { useAuth } from '../contexts/AuthContext';
+import { useTasks } from '../contexts/TaskContext';
+import Header from './Header';
+import Footer from './Footer';
 import ProjectForm from './ProjectForm';
 import ProjectCard from './ProjectCard';
 import StatsCard from './StatsCard';
 import AIAssistant from './AIAssistant';
 import AIChatAssistant from './AIChatAssistant';
 import AnalyticsDashboard from './AnalyticsDashboard';
+import UserManagement from './UserManagement';
+import TeamsManagement from './TeamsManagement';
+import TaskManagement from './TaskManagement';
+import TimelineView from './TimelineView';
+import PerformanceMetrics from './PerformanceMetrics';
+import AIStatusPanel from './AIStatusPanel';
 
-const AdminDashboard = ({ user, onLogout }) => {
-  const [projects, setProjects] = useState([]);
+const AdminDashboard = () => {
+  const { user, logout, users, addUser, updateUser, deleteUser } = useAuth();
+  const { tasks, projects, addTask, updateTask, deleteTask, addProject, updateProject, deleteProject } = useTasks();
   const [showProjectForm, setShowProjectForm] = useState(false);
   const [showAIAssistant, setShowAIAssistant] = useState(false);
   const [showAIChat, setShowAIChat] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showUserManagement, setShowUserManagement] = useState(false);
+  const [showTeamsManagement, setShowTeamsManagement] = useState(false);
+  const [teams, setTeams] = useState([]);
+  const [showTaskManagement, setShowTaskManagement] = useState(false);
+  const [showTimeline, setShowTimeline] = useState(false);
+  const [showPerformance, setShowPerformance] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [notifications, setNotifications] = useState([]);
 
-  // Mock data for demonstration
+  // Initialize notifications
   useEffect(() => {
-    const mockProjects = [
-      {
-        id: 1,
-        name: 'Website Redesign',
-        description: 'Complete redesign of company website',
-        status: 'ongoing',
-        progress: 65,
-        startDate: '2024-01-15',
-        dueDate: '2024-02-15',
-        assignedTo: 'John Doe',
-        priority: 'high'
-      },
-      {
-        id: 2,
-        name: 'Mobile App Development',
-        description: 'iOS and Android app development',
-        status: 'pending',
-        progress: 0,
-        startDate: '2024-02-01',
-        dueDate: '2024-04-01',
-        assignedTo: 'Jane Smith',
-        priority: 'medium'
-      },
-      {
-        id: 3,
-        name: 'Database Migration',
-        description: 'Migrate to new database system',
-        status: 'completed',
-        progress: 100,
-        startDate: '2024-01-01',
-        dueDate: '2024-01-31',
-        assignedTo: 'Mike Johnson',
-        priority: 'high'
-      }
-    ];
-    setProjects(mockProjects);
-
     const mockNotifications = [
       { id: 1, message: 'Website Redesign is 65% complete', type: 'progress', time: '2 hours ago' },
       { id: 2, message: 'Mobile App Development deadline approaching', type: 'deadline', time: '1 day ago' },
@@ -82,26 +63,14 @@ const AdminDashboard = ({ user, onLogout }) => {
 
   const handleSaveProject = (projectData) => {
     if (editingProject) {
-      // Update existing project
-      setProjects(projects.map(p => 
-        p.id === editingProject.id 
-          ? { ...p, ...projectData }
-          : p
-      ));
-      setEditingProject(null);
+      updateProject(editingProject.id, projectData);
       toast.success('Project updated successfully!');
     } else {
-      // Create new project
-      const newProject = {
-        ...projectData,
-        id: Date.now(),
-        progress: 0,
-        status: 'pending'
-      };
-      setProjects([...projects, newProject]);
-      toast.success('Project created successfully!');
+      addProject(projectData);
+      toast.success('Project added successfully!');
     }
     setShowProjectForm(false);
+    setEditingProject(null);
   };
 
   const handleEditProject = (project) => {
@@ -110,69 +79,86 @@ const AdminDashboard = ({ user, onLogout }) => {
   };
 
   const handleDeleteProject = (id) => {
-    setProjects(projects.filter(p => p.id !== id));
+    deleteProject(id);
     toast.success('Project deleted successfully!');
   };
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-lg shadow-lg border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-2 rounded-lg">
-                <Settings className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">Admin Dashboard</h1>
-                <p className="text-sm text-gray-600">Welcome back, {user.name}</p>
-              </div>
-            </div>
-            
-            <div className="flex items-center space-x-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <input
-                  type="text"
-                  placeholder="Search projects..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-              
-              <button
-                onClick={() => setShowAIChat(true)}
-                className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-2 rounded-lg hover:from-purple-700 hover:to-pink-700 transition duration-300 flex items-center space-x-2"
-              >
-                <MessageSquare className="h-4 w-4" />
-                <span>AI Chat</span>
-              </button>
-              
-              <button
-                onClick={() => setShowAnalytics(true)}
-                className="bg-gradient-to-r from-green-600 to-blue-600 text-white px-4 py-2 rounded-lg hover:from-green-700 hover:to-blue-700 transition duration-300 flex items-center space-x-2"
-              >
-                <BarChart3 className="h-4 w-4" />
-                <span>Analytics</span>
-              </button>
-              
-              <button
-                onClick={onLogout}
-                className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition duration-300 flex items-center space-x-2"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Logout</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+  // Team management functions
+  const handleAddTeam = (teamData) => {
+    const newTeam = {
+      id: Date.now(),
+      ...teamData,
+      createdAt: new Date().toISOString()
+    };
+    setTeams(prev => [...prev, newTeam]);
+    toast.success('Team created successfully!');
+  };
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  const handleUpdateTeam = (teamId, teamData) => {
+    setTeams(prev => prev.map(team => 
+      team.id === teamId ? { ...team, ...teamData, updatedAt: new Date().toISOString() } : team
+    ));
+    toast.success('Team updated successfully!');
+  };
+
+  const handleDeleteTeam = (teamId) => {
+    setTeams(prev => prev.filter(team => team.id !== teamId));
+    toast.success('Team deleted successfully!');
+  };
+
+  const handleAddMemberToTeam = (teamId, userId) => {
+    setTeams(prev => prev.map(team => 
+      team.id === teamId 
+        ? { ...team, members: [...(team.members || []), userId] }
+        : team
+    ));
+    toast.success('Member added to team!');
+  };
+
+  const handleRemoveMemberFromTeam = (teamId, userId) => {
+    setTeams(prev => prev.map(team => 
+      team.id === teamId 
+        ? { ...team, members: (team.members || []).filter(id => id !== userId) }
+        : team
+    ));
+    toast.success('Member removed from team!');
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-blue-900 text-white flex flex-col">
+      {/* Header */}
+      <Header
+        user={user}
+        onLogout={logout}
+        onShowAIChat={() => setShowAIChat(true)}
+        onShowAnalytics={() => setShowAnalytics(true)}
+        onShowUserManagement={() => setShowUserManagement(true)}
+        onShowTeamsManagement={() => setShowTeamsManagement(true)}
+        onShowTaskManagement={() => setShowTaskManagement(true)}
+        onShowTimeline={() => setShowTimeline(true)}
+        onShowPerformance={() => setShowPerformance(true)}
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+      />
+
+      <div className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* AI Status Panel */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="mb-6"
+        >
+          <AIStatusPanel />
+        </motion.div>
+
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8"
+        >
           <StatsCard
             title="Total Projects"
             value={stats.total}
@@ -184,139 +170,113 @@ const AdminDashboard = ({ user, onLogout }) => {
             title="Ongoing"
             value={stats.ongoing}
             icon={TrendingUp}
-            color="green"
+            color="yellow"
             change="+5%"
           />
           <StatsCard
             title="Completed"
             value={stats.completed}
             icon={Users}
-            color="purple"
+            color="green"
             change="+8%"
           />
           <StatsCard
             title="Pending"
             value={stats.pending}
             icon={Bell}
-            color="orange"
-            change="+2%"
+            color="red"
+            change="-2%"
           />
-        </div>
+        </motion.div>
 
-        {/* Action Bar */}
-        <div className="bg-white rounded-xl shadow-lg p-6 mb-8">
+        {/* Action Buttons */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="bg-black/20 backdrop-blur-xl rounded-2xl shadow-lg p-6 mb-8 border border-white/10"
+        >
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
             <div className="flex flex-wrap gap-4">
-              <button
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setShowProjectForm(true)}
-                className="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-6 py-3 rounded-lg hover:from-indigo-600 hover:to-purple-700 transition duration-300 flex items-center space-x-2 shadow-lg"
+                className="bg-gradient-to-r from-purple-500 to-pink-500 text-white px-6 py-3 rounded-lg hover:from-purple-600 hover:to-pink-600 transition duration-300 flex items-center space-x-2 shadow-lg"
               >
                 <Plus className="h-5 w-5" />
                 <span>Create Project</span>
-              </button>
+              </motion.button>
               
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setShowAIAssistant(true)}
+                className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white px-6 py-3 rounded-lg hover:from-blue-600 hover:to-cyan-600 transition duration-300 flex items-center space-x-2 shadow-lg"
+              >
+                <Bot className="h-5 w-5" />
+                <span>AI Assistant</span>
+              </motion.button>
+            </div>
+            
+            <div className="flex items-center space-x-4">
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               >
-                <option value="all">All Projects</option>
-                <option value="pending">Pending</option>
+                <option value="all">All Status</option>
                 <option value="ongoing">Ongoing</option>
                 <option value="completed">Completed</option>
+                <option value="pending">Pending</option>
               </select>
             </div>
-            
-            <div className="text-sm text-gray-600">
-              Showing {filteredProjects.length} of {projects.length} projects
-            </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Projects Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProjects.map(project => (
-            <div key={project.id} className="bg-white rounded-xl shadow-lg p-6 border border-gray-200 hover:shadow-xl transition-all duration-300">
-              <div className="flex justify-between items-start mb-4">
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">{project.name}</h3>
-                  <p className="text-gray-600 text-sm mb-3">{project.description}</p>
-                  
-                  <div className="flex items-center justify-between mb-3">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      project.priority === 'high' ? 'bg-red-100 text-red-800' :
-                      project.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-green-100 text-green-800'
-                    }`}>
-                      {project.priority} priority
-                    </span>
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      project.status === 'completed' ? 'bg-green-100 text-green-800' :
-                      project.status === 'ongoing' ? 'bg-blue-100 text-blue-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
-                      {project.status}
-                    </span>
-                  </div>
-
-                  <div className="mb-4">
-                    <div className="flex justify-between text-sm text-gray-600 mb-1">
-                      <span>Progress</span>
-                      <span>{project.progress}%</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div 
-                        className="bg-gradient-to-r from-indigo-500 to-purple-600 h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${project.progress}%` }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div className="text-sm text-gray-600 mb-4">
-                    <div className="flex justify-between">
-                      <span>Start: {new Date(project.startDate).toLocaleDateString()}</span>
-                      <span>Due: {new Date(project.dueDate).toLocaleDateString()}</span>
-                    </div>
-                    <div className="mt-1">
-                      <span className="text-gray-500">Assigned to: {project.assignedTo}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex space-x-2">
-                <button
-                  onClick={() => handleEditProject(project)}
-                  className="flex-1 bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-2 px-4 rounded-lg hover:from-indigo-600 hover:to-purple-700 transition duration-300 flex items-center justify-center space-x-2"
-                >
-                  <Edit3 className="h-4 w-4" />
-                  <span>Edit</span>
-                </button>
-                <button
-                  onClick={() => handleDeleteProject(project.id)}
-                  className="bg-red-600 text-white py-2 px-4 rounded-lg hover:bg-red-700 transition duration-300 flex items-center justify-center"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4 }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+        >
+          {filteredProjects.map((project, index) => (
+            <motion.div
+              key={project.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 + index * 0.1 }}
+              whileHover={{ scale: 1.02 }}
+              className="bg-black/20 backdrop-blur-xl rounded-2xl shadow-lg p-6 border border-white/10 hover:border-white/20 transition-all duration-300"
+            >
+              <ProjectCard
+                project={project}
+                onEdit={handleEditProject}
+                onDelete={handleDeleteProject}
+              />
+            </motion.div>
           ))}
-        </div>
+        </motion.div>
 
         {filteredProjects.length === 0 && (
-          <div className="text-center py-12">
-            <div className="bg-white rounded-xl shadow-lg p-8">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="text-center py-12"
+          >
+            <div className="bg-black/20 backdrop-blur-xl rounded-2xl shadow-lg p-8 border border-white/10">
               <Calendar className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No projects found</h3>
-              <p className="text-gray-600 mb-6">Create your first project to get started</p>
+              <h3 className="text-lg font-semibold text-white mb-2">No projects found</h3>
+              <p className="text-gray-400 mb-6">Create your first project to get started</p>
               <button
                 onClick={() => setShowProjectForm(true)}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-lg hover:from-blue-700 hover:to-purple-700 transition duration-300"
+                className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-lg hover:from-purple-700 hover:to-pink-700 transition duration-300"
               >
                 Create Project
               </button>
             </div>
-          </div>
+          </motion.div>
         )}
       </div>
 
@@ -349,6 +309,63 @@ const AdminDashboard = ({ user, onLogout }) => {
           onClose={() => setShowAnalytics(false)}
         />
       )}
+
+      {showUserManagement && (
+        <UserManagement
+          onClose={() => setShowUserManagement(false)}
+          users={users}
+          onAddUser={addUser}
+          onUpdateUser={updateUser}
+          onDeleteUser={deleteUser}
+        />
+      )}
+
+      {showTeamsManagement && (
+        <TeamsManagement
+          onClose={() => setShowTeamsManagement(false)}
+          teams={teams}
+          users={users}
+          onAddTeam={handleAddTeam}
+          onUpdateTeam={handleUpdateTeam}
+          onDeleteTeam={handleDeleteTeam}
+          onAddMemberToTeam={handleAddMemberToTeam}
+          onRemoveMemberFromTeam={handleRemoveMemberFromTeam}
+        />
+      )}
+
+      {showTaskManagement && (
+        <TaskManagement
+          onClose={() => setShowTaskManagement(false)}
+          tasks={tasks}
+          onAddTask={addTask}
+          onUpdateTask={updateTask}
+          onDeleteTask={deleteTask}
+          users={users}
+          currentUser={user}
+        />
+      )}
+
+      {showTimeline && (
+        <TimelineView
+          onClose={() => setShowTimeline(false)}
+          projects={projects}
+          tasks={tasks}
+          currentUser={user}
+        />
+      )}
+
+      {showPerformance && (
+        <PerformanceMetrics
+          onClose={() => setShowPerformance(false)}
+          projects={projects}
+          tasks={tasks}
+          users={users}
+          currentUser={user}
+        />
+      )}
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 };
